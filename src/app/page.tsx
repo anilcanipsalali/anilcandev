@@ -34,6 +34,8 @@ export default function HomePage() {
   }, [history]);
 
   const onClickAnywhere = () => {
+    // Focusing the input would drop the text the visitor just selected.
+    if (window.getSelection()?.toString()) return;
     inputRef.current?.focus();
   };
 

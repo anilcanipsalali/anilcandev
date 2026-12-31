@@ -32,7 +32,7 @@
 - **Theme system** — switch multiple color themes on the fly dynamically (Nord, Dracula, Gruvbox, Monokai, Solarized…)
 - **Inline Calculator** — automatically calculate simple math expressions (e.g. `10 * 5`)
 - **Ascii Art** — generate beautiful ascii art from text on the fly
-- **Dark/Light mode** — automatically follows your system preference
+- **Dark/Light mode** — dark by default, switch with `mode light` / `mode dark`
 - **Responsive** — works on mobile and desktop
 - **Docker-ready** — multi-stage optimized production image
 
@@ -122,7 +122,7 @@ All personal information is managed through [`config.json`](./config.json):
 ### Themes
 
 Additional themes are available in [`themes.json`](./themes.json):
-`default` · `nord` · `catppuccin` · `tokyonight` · `synthwave` · `github` · `monochrome` · `vercel` · `rose-pine` · `cyberpunk`
+`default` · `gruvbox` · `dracula` · `monokai` · `mocha` · `solarized` · `paraiso` · `nord` · `catppuccin` · `tokyonight` · `synthwave` · `github` · `monochrome` · `vercel` · `rose-pine` · `cyberpunk`
 
 You can change themes instantly by typing `theme <name>` (e.g. `theme cyberpunk`) in the terminal. You can also manually switch between dark and light modes using `mode dark` or `mode light`. The selections are automatically saved to your browser's local storage.
 
@@ -148,6 +148,8 @@ docker-compose up
 src/
 ├── app/
 │   ├── api/
+│   │   ├── ascii/        # ASCII art, drawn locally with figlet (GET /api/ascii)
+│   │   │   └── route.ts
 │   │   └── quote/        # Server-side quote proxy (GET /api/quote)
 │   │       └── route.ts
 │   ├── layout.tsx        # Root layout, metadata, global CSS
@@ -164,6 +166,8 @@ src/
 │   ├── api.ts            # External API calls (GitHub, weather, quotes)
 │   ├── shell.ts          # Command dispatcher
 │   ├── commandExists.ts  # Command validation
+│   ├── calculate.ts      # Inline calculator
+│   ├── escapeHtml.ts     # Escapes untrusted text before rendering
 │   ├── tabCompletion.ts  # Tab autocomplete logic
 │   └── bin/
 │       ├── commands.ts   # Built-in commands

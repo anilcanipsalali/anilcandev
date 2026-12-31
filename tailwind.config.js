@@ -1,9 +1,12 @@
+const colors = require('tailwindcss/colors');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/pages/**/*.{js,ts,jsx,tsx}',
     './src/components/**/*.{js,ts,jsx,tsx}',
+    './src/utils/**/*.{js,ts,jsx,tsx}',
   ],
   darkMode: 'class',
   theme: {
@@ -29,7 +32,13 @@ module.exports = {
         red: 'var(--theme-dark-red)',
       }
     },
-    extend: {},
+    extend: {
+      // Fixed colors used by the coffee and zulal commands
+      colors: {
+        red: { 400: colors.red[400], 500: colors.red[500] },
+        yellow: { 400: colors.yellow[400], 700: colors.yellow[700] },
+      },
+    },
   },
   plugins: [],
 };

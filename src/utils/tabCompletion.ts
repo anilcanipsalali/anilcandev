@@ -1,5 +1,5 @@
 import type {Dispatch, SetStateAction} from 'react';
-import * as bin from './bin';
+import { commandNames } from './commandExists';
 import themes from '../../themes.json';
 
 export const handleTabCompletion = (
@@ -9,8 +9,8 @@ export const handleTabCompletion = (
     const args = command.split(' ');
 
     if (args.length === 1) {
-        const commands = Object.keys(bin).filter((entry) =>
-            entry.startsWith(command),
+        const commands = commandNames().filter((entry) =>
+            entry.startsWith(command.toLowerCase()),
         );
 
         if (commands.length === 1) {

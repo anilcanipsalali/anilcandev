@@ -9,6 +9,7 @@ export async function GET() {
   try {
     const res = await fetch('https://zenquotes.io/api/random', {
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {
@@ -19,7 +20,7 @@ export async function GET() {
     const { q, a } = data[0];
 
     return NextResponse.json({ quote: `"${q}" — ${a}` });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { quote: '"The best way to predict the future is to create it." — Peter Drucker' },
       { status: 200 },

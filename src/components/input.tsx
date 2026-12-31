@@ -36,7 +36,11 @@ export const Input: React.FC<InputProps> = ({
             .map(({command}) => command)
             .filter((command: string) => command);
 
-        if (event.key === 'c' && event.ctrlKey) {
+        const { selectionStart, selectionEnd } = event.currentTarget;
+        const hasSelection = selectionStart !== selectionEnd;
+
+        // With text selected, leave Ctrl+C to the browser's copy.
+        if (event.key === 'c' && event.ctrlKey && !hasSelection) {
             event.preventDefault();
             setCommand('');
             setHistory('');
@@ -102,8 +106,8 @@ export const Input: React.FC<InputProps> = ({
                 type="text"
                 className={`bg-light-background dark:bg-dark-background focus:outline-none flex-grow ${
                     commandExists(command) || command === ''
-                        ? 'text-dark-green'
-                        : 'text-dark-red'
+                        ? 'text-light-green dark:text-dark-green'
+                        : 'text-light-red dark:text-dark-red'
                 }`}
                 value={command}
                 onChange={onChange}

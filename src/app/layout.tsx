@@ -47,13 +47,12 @@ export default function RootLayout({children}: Readonly<{ children: React.ReactN
                             if (mode === 'dark') {
                                 root.classList.add('dark');
                             } else {
-                                root.classList.remove('light');
+                                root.classList.remove('dark');
                             }
                         } catch (e) {}
                     `
                 }}
             />
-            <title>Terminal-themed personal portfolio website.</title>
         </head>
         <body className="bg-light-background dark:bg-dark-background text-light-foreground dark:text-dark-foreground">
         {children}

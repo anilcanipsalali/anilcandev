@@ -1,10 +1,12 @@
 import * as bin from './index';
 import config from '../../../config.json';
 import themes from '../../../themes.json';
+import { escapeHtml } from '../escapeHtml';
+
+const openTab = (url: string) => window.open(url, '_blank', 'noopener');
 
 export const help = async (args: string[]): Promise<string> => {
-    const commands = Object.keys(bin).sort().join(', ');
-    var c = '';
+    let c = '';
     for (let i = 1; i <= Object.keys(bin).sort().length; i++) {
         if (i % 7 === 0) {
             c += Object.keys(bin).sort()[i - 1] + '\n';
@@ -21,7 +23,7 @@ Type 'sumfetch' to display summary.
 };
 
 export const repo = async (args: string[]): Promise<string> => {
-    window.open(`${config.repo}`);
+    openTab(`${config.repo}`);
     return 'Opening Github repository...';
 };
 
@@ -51,32 +53,36 @@ Type 'resume' to view my full resume.`;
 };
 
 export const resume = async (args: string[]): Promise<string> => {
-    window.open(`${config.resume_url}`);
+    openTab(`${config.resume_url}`);
     return 'Opening resume...';
 };
 
 export const email = async (args: string[]): Promise<string> => {
-    window.open(`mailto:${config.email}`);
+    openTab(`mailto:${config.email}`);
     return `Opening mailto:${config.email}...`;
 };
 
 export const github = async (args: string[]): Promise<string> => {
-    window.open(`https://github.com/${config.social.github}/`);
+    openTab(`https://github.com/${config.social.github}/`);
     return 'Opening github...';
 };
 
 export const linkedin = async (args: string[]): Promise<string> => {
-    window.open(`https://www.linkedin.com/in/${config.social.linkedin}/`);
+    openTab(`https://www.linkedin.com/in/${config.social.linkedin}/`);
     return 'Opening linkedin...';
 };
 
 export const google = async (args: string[]): Promise<string> => {
-    window.open(`https://google.com/search?q=${args.join(' ')}`);
-    return `Searching google for ${args.join(' ')}...`;
+    const query = args.join(' ');
+    if (!query) {
+        return 'Usage: google [query]. Example: google next.js';
+    }
+    openTab(`https://google.com/search?q=${encodeURIComponent(query)}`);
+    return `Searching google for ${escapeHtml(query)}...`;
 };
 
 export const echo = async (args: string[]): Promise<string> => {
-    return args.join(' ');
+    return escapeHtml(args.join(' '));
 };
 
 export const whoami = async (args: string[]): Promise<string> => {
@@ -145,19 +151,21 @@ export const theme = async (args: string[]): Promise<string> => {
     }
 
     const themeName = args[0];
-    const themeObj = (themes as Record<string, any>)[themeName];
+    const themeObj = Object.hasOwn(themes, themeName)
+        ? themes[themeName as keyof typeof themes]
+        : undefined;
 
     if (!themeObj) {
-        return `Theme '${themeName}' not found. Available themes: ${availableThemes.join(', ')}`;
+        return `Theme '${escapeHtml(themeName)}' not found. Available themes: ${availableThemes.join(', ')}`;
     }
 
     try {
         const root = document.documentElement;
         for (const [k, v] of Object.entries(themeObj.light)) {
-            root.style.setProperty('--theme-light-' + k, v as string);
+            root.style.setProperty('--theme-light-' + k, v);
         }
         for (const [k, v] of Object.entries(themeObj.dark)) {
-            root.style.setProperty('--theme-dark-' + k, v as string);
+            root.style.setProperty('--theme-dark-' + k, v);
         }
         localStorage.setItem('theme', themeName);
         return `Theme successfully changed to '${themeName}'.`;
@@ -167,32 +175,17 @@ export const theme = async (args: string[]): Promise<string> => {
 };
 
 export const banner = (args?: string[]): string => {
-    return `
+    return `<pre class="overflow-x-auto">
  █████╗ ███╗   ██╗██╗██╗      ██████╗ █████╗ ███╗   ██╗    ██╗██████╗ ███████╗ █████╗ ██╗      █████╗ ██╗     ██╗
 ██╔══██╗████╗  ██║██║██║     ██╔════╝██╔══██╗████╗  ██║    ██║██╔══██╗██╔════╝██╔══██╗██║     ██╔══██╗██║     ██║ 
 ███████║██╔██╗ ██║██║██║     ██║     ███████║██╔██╗ ██║    ██║██████╔╝███████╗███████║██║     ███████║██║     ██║
 ██╔══██║██║╚██╗██║██║██║     ██║     ██╔══██║██║╚██╗██║    ██║██╔═══╝ ╚════██║██╔══██║██║     ██╔══██║██║     ██║
 ██║  ██║██║ ╚████║██║███████╗╚██████╗██║  ██║██║ ╚████║    ██║██║     ███████║██║  ██║███████╗██║  ██║███████╗██║ 
-╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝    ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝
-
+╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝    ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝</pre>
 Type 'help' to see the list of available commands.
 Type 'sumfetch' to display summary.
 Type 'repo' or click <u><a class="text-light-blue dark:text-dark-blue underline" href="${config.repo}" target="_blank">here</a></u> for the Github repository.
 `;
-};
-
-export const ascii = async (args: string[]): Promise<string> => {
-    if (args.length === 0) {
-        return "Usage: ascii [text]\nExample: ascii hello";
-    }
-    const text = args.join(' ');
-    try {
-        const response = await fetch(`/api/ascii?text=${encodeURIComponent(text)}`);
-        const art = await response.text();
-        return `<pre>${art}</pre>`;
-    } catch (e) {
-        return `Failed to fetch ascii art. Please try again later.`;
-    }
 };
 
 export const mode = async (args: string[]): Promise<string> => {
@@ -212,5 +205,5 @@ export const mode = async (args: string[]): Promise<string> => {
         return `Mode successfully changed to ${newMode}.`;
     }
     
-    return `Invalid mode '${args[0]}'. Please specify 'light' or 'dark'.`;
+    return `Invalid mode '${escapeHtml(args[0])}'. Please specify 'light' or 'dark'.`;
 };

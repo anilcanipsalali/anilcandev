@@ -1,6 +1,7 @@
 // @ts-check
 
 import js from '@eslint/js';
+import tsPlugin from '@typescript-eslint/eslint-plugin';
 import nextPlugin from '@next/eslint-plugin-next';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import prettierPlugin from 'eslint-plugin-prettier';
@@ -9,6 +10,10 @@ import prettierConfig from 'eslint-config-prettier';
 /** @type {import('eslint').Linter.Config[]} */
 const config = [
   js.configs.recommended,
+  ...tsPlugin.configs['flat/recommended'].map((entry) => ({
+    ...entry,
+    files: ['**/*.ts', '**/*.tsx'],
+  })),
   {
     plugins: {
       '@next/next': nextPlugin,
@@ -24,6 +29,21 @@ const config = [
       'react-hooks/exhaustive-deps': 'off',
     },
   },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      // Every command shares the (args) signature, used or not
+      '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }],
+      // The ASCII drawings contain special spaces
+      'no-irregular-whitespace': ['error', { skipTemplates: true }],
+      // Off until the existing files are formatted with Prettier once
+      'prettier/prettier': 'off',
+    },
+  },
+  {
+    files: ['*.config.js'],
+    languageOptions: { sourceType: 'commonjs' },
+  },
   prettierConfig,
   {
     ignores: [
@@ -31,6 +51,7 @@ const config = [
       'node_modules/**',
       'out/**',
       'public/**',
+      'next-env.d.ts',
     ],
   },
 ];
