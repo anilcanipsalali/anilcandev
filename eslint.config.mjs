@@ -36,8 +36,6 @@ const config = [
       '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }],
       // The ASCII drawings contain special spaces
       'no-irregular-whitespace': ['error', { skipTemplates: true }],
-      // Off until the existing files are formatted with Prettier once
-      'prettier/prettier': 'off',
     },
   },
   {

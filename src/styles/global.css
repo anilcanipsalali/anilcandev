@@ -8,13 +8,15 @@
   font-display: swap;
 }
 
-* {
+/* Tailwind sets its own font on pre, which lacks the icons. */
+*,
+pre {
   font-family: 'Hack', monospace;
 }
 
 html,
 body,
-body > div:first-child,
+body > div:first-of-type,
 div#__next,
 div#__next > div {
   height: 100%;
@@ -38,4 +40,40 @@ div#__next > div {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #ff8037;
+}
+
+/* Waits a moment first so quick commands do not flicker. */
+.spinner::before {
+  content: '⠋';
+  opacity: 0;
+  animation:
+    spinner-show 0s 0.2s forwards,
+    spinner-turn 0.8s steps(1) infinite;
+}
+
+@keyframes spinner-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spinner-turn {
+  0% {
+    content: '⠋';
+  }
+  17% {
+    content: '⠙';
+  }
+  33% {
+    content: '⠸';
+  }
+  50% {
+    content: '⠴';
+  }
+  67% {
+    content: '⠦';
+  }
+  83% {
+    content: '⠇';
+  }
 }

@@ -1,6 +1,6 @@
-export interface History {
+export interface HistoryEntry {
   id: number;
-  date: Date;
   command: string;
+  cwd: string;
   output: string;
 }

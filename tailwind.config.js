@@ -30,7 +30,7 @@ module.exports = {
         gray: 'var(--theme-dark-gray)',
         blue: 'var(--theme-dark-blue)',
         red: 'var(--theme-dark-red)',
-      }
+      },
     },
     extend: {
       // Fixed colors used by the coffee and zulal commands

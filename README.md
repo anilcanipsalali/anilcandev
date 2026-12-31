@@ -23,16 +23,21 @@
 ## Features
 
 - **Terminal UI** — fully functional command-line interface in the browser
-- **Command history** — navigate past commands with ↑ / ↓ arrow keys
-- **Tab completion** — auto-complete available commands with `Tab`
-- **Keyboard shortcuts** — `Ctrl+L` to clear, `Ctrl+C` to cancel
-- **GitHub integration** — live project list pulled from the GitHub API
+- **Command history** — browse past commands with ↑ / ↓, search them with `Ctrl+R`; kept in the visitor's browser
+- **Shareable commands** — `https://anilcan.dev/?cmd=projects` opens the site and runs the command
+- **File system** — look around with `ls`, `cd`, `cat` and `pwd`
+- **English and Turkish** — switch with `lang en` / `lang tr`
+- **Typo help** — unknown commands suggest the closest match
+- **Tab completion** — auto-complete commands, options and paths with `Tab`
+- **Keyboard shortcuts** — `Ctrl+L` to clear, `Ctrl+C` to cancel a running command
+- **GitHub integration** — project list with details from the GitHub API, cached for an hour
 - **Weather** — real-time weather for any city via `wttr.in`
 - **Quotes** — random inspirational quotes via a server-side proxy
 - **Theme system** — switch multiple color themes on the fly dynamically (Nord, Dracula, Gruvbox, Monokai, Solarized…)
 - **Inline Calculator** — automatically calculate simple math expressions (e.g. `10 * 5`)
 - **Ascii Art** — generate beautiful ascii art from text on the fly
-- **Dark/Light mode** — dark by default, switch with `mode light` / `mode dark`
+- **Dark/Light mode** — dark by default, switch with `mode light` / `mode dark`, or follow the system with `mode auto`
+- **Search and link previews** — preview image, sitemap, and a readable page without JavaScript
 - **Responsive** — works on mobile and desktop
 - **Docker-ready** — multi-stage optimized production image
 
@@ -40,7 +45,7 @@
 
 | Command | Description |
 |---|---|
-| `help` | List all available commands |
+| `help [command]` | List all commands or explain one |
 | `about` | Short bio |
 | `sumfetch` | Display summary (neofetch-style) |
 | `projects` | List public GitHub repositories |
@@ -51,13 +56,18 @@
 | `google <query>` | Search Google |
 | `weather <city>` | Show weather for a city |
 | `theme <name>` | Change the current theme dynamically |
-| `mode <light\|dark>` | Switch between light and dark mode |
+| `mode <light\|dark\|auto>` | Switch between light and dark mode, `auto` follows the system |
+| `lang <en\|tr>` | Change the language |
 | `ascii <text>` | Generate ascii art from text |
 | `quote` | Display a random quote |
 | `whoami` | Display current user |
 | `echo <text>` | Print text |
-| `ls` | List (fake) directories |
-| `cd` | Change directory (you can't 😄) |
+| `ls [folder]` | List files and folders |
+| `cd [folder]` | Change folder |
+| `cat <file>` | Print a file |
+| `pwd` | Show the current folder |
+| `history [-c]` | List or delete previous commands |
+| `share <command>` | Create a link that runs a command |
 | `date` | Show current date/time |
 | `repo` | Open this repository |
 | `clear` / `cls` | Clear the terminal |
@@ -97,6 +107,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Tests
+
+```bash
+npm test
+```
+
 ### Configuration
 
 All personal information is managed through [`config.json`](./config.json):
@@ -104,13 +120,13 @@ All personal information is managed through [`config.json`](./config.json):
 ```jsonc
 {
   "title": "anilcandev",
+  "url": "https://yoursite.com",
   "name": "Your Name",
   "ps1_username": "guest",
   "ps1_hostname": "yoursite",
   "email": "you@example.com",
   "resume_url": "https://...",
   "repo": "https://github.com/yourusername",
-  "readmeUrl": "https://raw.githubusercontent.com/...",
   "social": {
     "github": "yourusername",
     "linkedin": "yourusername"
@@ -150,20 +166,31 @@ src/
 │   ├── api/
 │   │   ├── ascii/        # ASCII art, drawn locally with figlet (GET /api/ascii)
 │   │   │   └── route.ts
+│   │   ├── projects/     # Cached GitHub project list (GET /api/projects)
+│   │   │   └── route.ts
 │   │   └── quote/        # Server-side quote proxy (GET /api/quote)
 │   │       └── route.ts
 │   ├── layout.tsx        # Root layout, metadata, global CSS
 │   ├── page.tsx          # Main terminal page ('use client')
+│   ├── opengraph-image.tsx # Link preview image
+│   ├── sitemap.ts        # /sitemap.xml
 │   └── not-found.tsx     # 404 redirect
 ├── components/
 │   ├── Ps1.tsx           # Prompt display (user@host:$)
 │   ├── input.tsx         # Terminal input with keyboard handling
 │   └── history/
 │       ├── History.tsx   # Rendered command history
-│       ├── hook.ts       # useHistory state management
+│       ├── CommandLine.tsx # Prompt with the command that was run
+│       ├── useTerminal.ts # Runs and cancels commands, keeps the output
 │       └── interface.ts  # History type definition
 ├── utils/
-│   ├── api.ts            # External API calls (GitHub, weather, quotes)
+│   ├── api.ts            # API calls (projects, weather, quotes, ascii)
+│   ├── i18n.ts           # English and Turkish texts
+│   ├── profile.ts        # Bio in both languages
+│   ├── filesystem.ts     # Files shown by ls, cd and cat
+│   ├── commandInfo.ts    # Command descriptions for help
+│   ├── commandLog.ts     # Saved command history
+│   ├── shareLink.ts      # Commands a link may run
 │   ├── shell.ts          # Command dispatcher
 │   ├── commandExists.ts  # Command validation
 │   ├── calculate.ts      # Inline calculator
@@ -172,6 +199,7 @@ src/
 │   └── bin/
 │       ├── commands.ts   # Built-in commands
 │       ├── api_commands.ts # API-backed commands
+│       ├── file_commands.ts # ls, cd, cat, pwd
 │       ├── sumfetch.ts   # Summary display
 │       └── index.ts      # Re-exports
 └── styles/

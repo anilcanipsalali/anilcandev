@@ -1,39 +1,45 @@
-import type { Dispatch, SetStateAction } from 'react';
 import * as bin from './bin';
 import { calculate } from './calculate';
+import { commandNames } from './commandExists';
 import { escapeHtml } from './escapeHtml';
+import { t } from './i18n';
+import { suggest } from './suggest';
 
-type BinCommand = (args: string[]) => string | Promise<string>;
+type BinCommand = (
+  args: string[],
+  signal?: AbortSignal,
+) => string | Promise<string>;
 
-export const shell = async (
+const notFound = (name: string) => {
+  const message = t('notFound', { name: escapeHtml(name) });
+  const closest = suggest(name, commandNames());
+  return closest
+    ? `${message}\n${t('didYouMean', { name: closest })}`
+    : message;
+};
+
+// Returns the output as HTML, or null when the screen should be cleared.
+export const execute = async (
   command: string,
-  setHistory: (value: string) => void,
-  clearHistory: () => void,
-  setCommand: Dispatch<SetStateAction<string>>,
-) => {
-  const args = command.trim().split(/\s+/);
-  args[0] = args[0].toLowerCase();
+  signal?: AbortSignal,
+): Promise<string | null> => {
+  const [typedName, ...args] = command.trim().split(/\s+/);
+  const name = typedName.toLowerCase();
 
-  if (args[0] === 'clear' || args[0] === 'cls') {
-    clearHistory();
-  } else if (args[0] === '') {
-    setHistory('');
-  } else if (Object.hasOwn(bin, args[0])) {
+  if (name === '') return '';
+  if (name === 'clear' || name === 'cls') return null;
+
+  if (Object.hasOwn(bin, name)) {
     try {
-      const run = (bin as unknown as Record<string, BinCommand>)[args[0]];
-      setHistory(await run(args.slice(1)));
+      const run = (bin as unknown as Record<string, BinCommand>)[name];
+      return await run(args, signal);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'unknown error';
-      setHistory(escapeHtml(`${args[0]}: ${message}`));
+      const message =
+        error instanceof Error ? error.message : t('unknownError');
+      return escapeHtml(`${name}: ${message}`);
     }
-  } else {
-    const result = calculate(command);
-    setHistory(
-      result === null
-        ? `shell: command not found: ${escapeHtml(args[0])}. Try 'help' to get started.`
-        : String(result),
-    );
   }
 
-  setCommand('');
+  const result = calculate(command);
+  return result === null ? notFound(name) : String(result);
 };

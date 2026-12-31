@@ -1,31 +1,53 @@
-import config from '../../config.json';
+import { getLang, t } from './i18n';
 
-export const getProjects = async () => {
-  const res = await fetch(
-    `https://api.github.com/users/${config.social.github}/repos?per_page=100&sort=updated`,
-    { next: { revalidate: 3600 } },
-  );
-  if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
+export interface Project {
+  name: string;
+  url: string;
+  description: string | null;
+  language: string | null;
+  stars: number;
+  fork: boolean;
+  updated: string;
+}
+
+const failure = (service: string, status: number) =>
+  new Error(t('requestFailed', { service, status }));
+
+export const getProjects = async (signal?: AbortSignal): Promise<Project[]> => {
+  const res = await fetch('/api/projects', { signal });
+  if (!res.ok) throw failure('GitHub', res.status);
   return res.json();
 };
 
-export const getWeather = async (city: string): Promise<string> => {
+export const getWeather = async (
+  city: string,
+  signal?: AbortSignal,
+): Promise<string> => {
+  const lang = getLang() === 'en' ? '' : `&lang=${getLang()}`;
   const res = await fetch(
-    `https://wttr.in/${encodeURIComponent(city)}?ATm`,
+    `https://wttr.in/${encodeURIComponent(city)}?ATm${lang}`,
+    { signal },
   );
-  if (!res.ok) throw new Error(`Weather API error: ${res.status}`);
+  if (!res.ok) throw failure('wttr.in', res.status);
   return res.text();
 };
 
-export const getAscii = async (text: string): Promise<string> => {
-  const res = await fetch(`/api/ascii?text=${encodeURIComponent(text)}`);
+export const getAscii = async (
+  text: string,
+  signal?: AbortSignal,
+): Promise<string> => {
+  const res = await fetch(`/api/ascii?text=${encodeURIComponent(text)}`, {
+    signal,
+  });
   const body = await res.text();
   if (!res.ok) throw new Error(body);
   return body;
 };
 
-export const getQuote = async (): Promise<{ quote: string }> => {
-  const res = await fetch('/api/quote');
-  if (!res.ok) throw new Error(`Quote API error: ${res.status}`);
+export const getQuote = async (
+  signal?: AbortSignal,
+): Promise<{ quote: string }> => {
+  const res = await fetch('/api/quote', { signal });
+  if (!res.ok) throw failure('ZenQuotes', res.status);
   return res.json();
 };

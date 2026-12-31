@@ -1,22 +1,14 @@
 'use client';
 
-import { History as HistoryInterface } from './interface';
-import { Ps1 } from '../Ps1';
+import type { HistoryEntry } from './interface';
+import { CommandLine } from './CommandLine';
 
-export const History: React.FC<{ history: Array<HistoryInterface> }> = ({
-  history,
-}) => {
+export const History: React.FC<{ history: HistoryEntry[] }> = ({ history }) => {
   return (
     <>
-      {history.map((entry: HistoryInterface, index: number) => (
-        <div key={entry.command + index}>
-          <div className="flex flex-row space-x-2">
-            <div className="flex-shrink">
-              <Ps1 />
-            </div>
-
-            <div className="flex-grow">{entry.command}</div>
-          </div>
+      {history.map((entry) => (
+        <div key={entry.id}>
+          <CommandLine command={entry.command} cwd={entry.cwd} />
 
           <p
             className="whitespace-pre-wrap mb-2"

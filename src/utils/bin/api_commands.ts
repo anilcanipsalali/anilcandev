@@ -1,37 +1,43 @@
-import {getAscii, getProjects, getQuote, getWeather} from '../api';
-import {escapeHtml} from '../escapeHtml';
+import {
+  getAscii,
+  getProjects,
+  getQuote,
+  getWeather,
+  type Project,
+} from '../api';
+import { escapeHtml } from '../escapeHtml';
+import { t } from '../i18n';
+import { usage } from '../usage';
 
-interface GitHubRepo {
-    name: string;
-    html_url: string;
-}
+const pre = (text: string) =>
+  `<pre class="overflow-x-auto">${escapeHtml(text)}</pre>`;
 
-export const projects = async (args: string[]): Promise<string> => {
-    const repos = await getProjects();
-    return (repos as GitHubRepo[])
-        .map(
-            (repo) =>
-                `${escapeHtml(repo.name)} - <a class="text-light-blue dark:text-dark-blue underline" href="${escapeHtml(repo.html_url)}" target="_blank">${escapeHtml(repo.html_url)}</a>`,
-        )
-        .join('\n');
+const describe = (project: Project) => {
+  const details = [
+    project.language,
+    `★ ${project.stars}`,
+    project.fork && 'fork',
+    project.updated,
+  ];
+  const lines = [
+    `<a class="text-light-blue dark:text-dark-blue underline" href="${escapeHtml(project.url)}" target="_blank">${escapeHtml(project.name)}</a>  <span class="text-light-gray dark:text-dark-gray">${escapeHtml(details.filter(Boolean).join(' · '))}</span>`,
+  ];
+  if (project.description) lines.push(`  ${escapeHtml(project.description)}`);
+  return lines.join('\n');
 };
 
-export const quote = async (args: string[]): Promise<string> => {
-    const data = await getQuote();
-    return escapeHtml(data.quote);
+export const projects = async (args: string[], signal?: AbortSignal) => {
+  const list = await getProjects(signal);
+  return list.map(describe).join('\n') || t('noProjects');
 };
 
-export const weather = async (args: string[]): Promise<string> => {
-    const city = args.join(' ');
-    if (!city) {
-        return 'Usage: weather [city]. Example: weather london';
-    }
-    return `<pre class="overflow-x-auto">${escapeHtml(await getWeather(city))}</pre>`;
-};
+export const quote = async (args: string[], signal?: AbortSignal) =>
+  escapeHtml((await getQuote(signal)).quote);
 
-export const ascii = async (args: string[]): Promise<string> => {
-    if (args.length === 0) {
-        return 'Usage: ascii [text]\nExample: ascii hello';
-    }
-    return `<pre class="overflow-x-auto">${escapeHtml(await getAscii(args.join(' ')))}</pre>`;
-};
+export const weather = async (args: string[], signal?: AbortSignal) =>
+  args.length
+    ? pre(await getWeather(args.join(' '), signal))
+    : usage('weather');
+
+export const ascii = async (args: string[], signal?: AbortSignal) =>
+  args.length ? pre(await getAscii(args.join(' '), signal)) : usage('ascii');

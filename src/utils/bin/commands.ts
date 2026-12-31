@@ -1,113 +1,149 @@
-import * as bin from './index';
 import config from '../../../config.json';
 import themes from '../../../themes.json';
+import { commandNames } from '../commandExists';
+import { commandInfo } from '../commandInfo';
+import { clearLog, readLog } from '../commandLog';
 import { escapeHtml } from '../escapeHtml';
+import { getLang, languages, setLang, t, type Lang } from '../i18n';
+import { links, profile } from '../profile';
+import { isShareable, shareable } from '../shareLink';
+import { writeStorage } from '../storage';
+import { usage } from '../usage';
 
-const openTab = (url: string) => window.open(url, '_blank', 'noopener');
-
-export const help = async (args: string[]): Promise<string> => {
-    let c = '';
-    for (let i = 1; i <= Object.keys(bin).sort().length; i++) {
-        if (i % 7 === 0) {
-            c += Object.keys(bin).sort()[i - 1] + '\n';
-        } else {
-            c += Object.keys(bin).sort()[i - 1] + ' ';
-        }
-    }
-    return `Welcome! Here are all the available commands:
-\n${c}\n
-[Tab]: Trigger completion.
-[Ctrl+L] /clear /cls: Clear terminal.\n
-Type 'sumfetch' to display summary.
-`;
+const openTab = (url: string, name: string) => {
+  window.open(url, '_blank', 'noopener');
+  return t('opening', { name });
 };
 
-export const repo = async (args: string[]): Promise<string> => {
-    openTab(`${config.repo}`);
-    return 'Opening Github repository...';
+export const help = async (args: string[]) => {
+  if (args.length) {
+    const name = args[0].toLowerCase();
+    return Object.hasOwn(commandInfo, name)
+      ? usage(name)
+      : t('helpUnknown', { name: escapeHtml(args[0]) });
+  }
+  const names = commandNames().sort();
+  const rows = [];
+  for (let i = 0; i < names.length; i += 7) {
+    rows.push(names.slice(i, i + 7).join(' '));
+  }
+  return t('help', { commands: rows.join('\n') });
 };
 
-export const about = async (args: string[]): Promise<string> => {
-    return `Hi, I am ${config.name}. 
-Midlevel Software Engineer @ QNB Sigorta based in Istanbul, Türkiye.
+export const about = async () => {
+  const { intro, summary, experience, education } = profile[getLang()];
+  return `${intro}
 
-<b>Summary:</b>
-Accomplished Software Engineering graduate from Üsküdar University with a minor in 
-Computer Engineering. A dedicated and passionate developer, consistently striving for 
-excellence in software development with a strong track record of successfully 
-executing diverse projects.
+<b>${t('summary')}:</b>
+${summary}
 
-<b>Experience:</b>
-- QNB Sigorta (April 2022 - Present)
-  * Midlevel Software Engineer
-  * Junior Software Engineer
-  * Software Development Intern
+<b>${t('experience')}:</b>
+${experience}
 
-<b>Education:</b>
-- Üsküdar Üniversitesi (Sep 2018 - Jun 2023)
-  * Bachelor's degree, Software Engineering
-  * Minor, Computer Engineering
+<b>${t('education')}:</b>
+${education}
 
-Type 'sumfetch' for a short summary.
-Type 'resume' to view my full resume.`;
+${t('aboutHints')}`;
 };
 
-export const resume = async (args: string[]): Promise<string> => {
-    openTab(`${config.resume_url}`);
-    return 'Opening resume...';
+export const repo = async () => openTab(config.repo, 'GitHub');
+
+export const resume = async () => openTab(config.resume_url, t('resume'));
+
+export const email = async () => openTab(links.email, links.email);
+
+export const github = async () => openTab(links.github, 'GitHub');
+
+export const linkedin = async () => openTab(links.linkedin, 'LinkedIn');
+
+export const google = async (args: string[]) => {
+  if (!args.length) return usage('google');
+  const query = args.join(' ');
+  openTab(`https://google.com/search?q=${encodeURIComponent(query)}`, 'Google');
+  return t('searching', { query: escapeHtml(query) });
 };
 
-export const email = async (args: string[]): Promise<string> => {
-    openTab(`mailto:${config.email}`);
-    return `Opening mailto:${config.email}...`;
+export const echo = async (args: string[]) => escapeHtml(args.join(' '));
+
+export const whoami = async () => config.ps1_username;
+
+export const date = async () => new Date().toString();
+
+export const history = async (args: string[]) => {
+  if (args[0] === '-c') {
+    clearLog();
+    return t('historyCleared');
+  }
+  return readLog()
+    .map((entry, i) => `${String(i + 1).padStart(3)}  ${escapeHtml(entry)}`)
+    .join('\n');
 };
 
-export const github = async (args: string[]): Promise<string> => {
-    openTab(`https://github.com/${config.social.github}/`);
-    return 'Opening github...';
+export const share = async (args: string[]) => {
+  if (!args.length) return usage('share');
+  const command = args.join(' ');
+  if (!isShareable(command)) {
+    return t('notShareable', {
+      name: escapeHtml(command),
+      commands: shareable.join(', '),
+    });
+  }
+  const url = escapeHtml(
+    `${window.location.origin}/?cmd=${encodeURIComponent(command)}`,
+  );
+  return `${t('shareLink')}\n<a class="text-light-blue dark:text-dark-blue underline" href="${url}">${url}</a>`;
 };
 
-export const linkedin = async (args: string[]): Promise<string> => {
-    openTab(`https://www.linkedin.com/in/${config.social.linkedin}/`);
-    return 'Opening linkedin...';
+export const lang = async (args: string[]) => {
+  if (!args.length) return usage('lang');
+  const name = args[0].toLowerCase();
+  if (!languages.includes(name as Lang)) {
+    return t('langInvalid', { name: escapeHtml(args[0]) });
+  }
+  setLang(name as Lang);
+  return t('langChanged');
 };
 
-export const google = async (args: string[]): Promise<string> => {
-    const query = args.join(' ');
-    if (!query) {
-        return 'Usage: google [query]. Example: google next.js';
-    }
-    openTab(`https://google.com/search?q=${encodeURIComponent(query)}`);
-    return `Searching google for ${escapeHtml(query)}...`;
+export const theme = async (args: string[]) => {
+  const available = t('availableThemes', {
+    themes: Object.keys(themes).join(', '),
+  });
+  if (!args.length) return `${usage('theme')}\n${available}`;
+
+  const name = args[0];
+  if (!Object.hasOwn(themes, name)) {
+    return `${t('themeNotFound', { name: escapeHtml(name) })} ${available}`;
+  }
+
+  const colors = themes[name as keyof typeof themes];
+  const { style } = document.documentElement;
+  for (const [key, value] of Object.entries(colors.light)) {
+    style.setProperty('--theme-light-' + key, value);
+  }
+  for (const [key, value] of Object.entries(colors.dark)) {
+    style.setProperty('--theme-dark-' + key, value);
+  }
+  writeStorage('theme', name);
+  return t('themeChanged', { name });
 };
 
-export const echo = async (args: string[]): Promise<string> => {
-    return escapeHtml(args.join(' '));
+export const mode = async (args: string[]) => {
+  if (!args.length) return usage('mode');
+  const name = args[0].toLowerCase();
+  if (!['light', 'dark', 'auto'].includes(name)) {
+    return t('modeInvalid', { name: escapeHtml(args[0]) });
+  }
+  // The script in layout.tsx keeps auto up to date when the system changes.
+  const dark =
+    name === 'auto'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : name === 'dark';
+  document.documentElement.classList.toggle('dark', dark);
+  writeStorage('mode', name);
+  return t('modeChanged', { name });
 };
 
-export const whoami = async (args: string[]): Promise<string> => {
-    return `${config.ps1_username}`;
-};
-
-export const ls = async (args: string[]): Promise<string> => {
-    return `a
-bunch
-of
-fake
-directories`;
-};
-
-export const cd = async (args: string[]): Promise<string> => {
-    return `unfortunately, i cannot afford more directories. If you want to help, you can hire me :).`;
-};
-
-export const date = async (args: string[]): Promise<string> => {
-    return new Date().toString();
-};
-
-export const zulal = async (args: string[]): Promise<string> => {
-    return `
-<div class="text-red-500 dark:text-red-400">
+export const zulal = async () => `<div class="text-red-500 dark:text-red-400">
   <pre class="m-0 p-0 leading-tight">   ****     ****
   ******   ******
  ******** ********
@@ -121,13 +157,10 @@ export const zulal = async (args: string[]): Promise<string> => {
         ***
          *</pre>
   <p class="mt-2 mb-0 font-bold text-lg">Zülal'im, hayatımın anlamı, seni çok seviyorum! ❤️</p>
-</div>
-  `.trim();
-};
+</div>`;
 
-export const coffee = async (args: string[]): Promise<string> => {
-    return `
-<div class="mt-2 text-yellow-700 dark:text-yellow-400">
+export const coffee =
+  async () => `<div class="text-yellow-700 dark:text-yellow-400">
   <pre>
       )  (
      (   ) )
@@ -138,72 +171,15 @@ export const coffee = async (args: string[]): Promise<string> => {
  '-./\\/\\/\\/\\/|
    '_________'
     '-------'
-  </pre>
-  <p class="mt-2 italic">A nice hot cup of coffee... Enjoy! ☕</p>
-</div>
-  `;
-};
+</pre><p class="mt-2 italic">${t('coffee')}</p></div>`;
 
-export const theme = async (args: string[]): Promise<string> => {
-    const availableThemes = Object.keys(themes);
-    if (args.length === 0) {
-        return `Usage: theme [theme_name]\nAvailable themes: ${availableThemes.join(', ')}`;
-    }
-
-    const themeName = args[0];
-    const themeObj = Object.hasOwn(themes, themeName)
-        ? themes[themeName as keyof typeof themes]
-        : undefined;
-
-    if (!themeObj) {
-        return `Theme '${escapeHtml(themeName)}' not found. Available themes: ${availableThemes.join(', ')}`;
-    }
-
-    try {
-        const root = document.documentElement;
-        for (const [k, v] of Object.entries(themeObj.light)) {
-            root.style.setProperty('--theme-light-' + k, v);
-        }
-        for (const [k, v] of Object.entries(themeObj.dark)) {
-            root.style.setProperty('--theme-dark-' + k, v);
-        }
-        localStorage.setItem('theme', themeName);
-        return `Theme successfully changed to '${themeName}'.`;
-    } catch (e) {
-        return `Failed to set theme: ${(e as Error).message}`;
-    }
-};
-
-export const banner = (args?: string[]): string => {
-    return `<pre class="overflow-x-auto">
+export const banner = () => `<pre class="overflow-x-auto">
  █████╗ ███╗   ██╗██╗██╗      ██████╗ █████╗ ███╗   ██╗    ██╗██████╗ ███████╗ █████╗ ██╗      █████╗ ██╗     ██╗
 ██╔══██╗████╗  ██║██║██║     ██╔════╝██╔══██╗████╗  ██║    ██║██╔══██╗██╔════╝██╔══██╗██║     ██╔══██╗██║     ██║ 
 ███████║██╔██╗ ██║██║██║     ██║     ███████║██╔██╗ ██║    ██║██████╔╝███████╗███████║██║     ███████║██║     ██║
 ██╔══██║██║╚██╗██║██║██║     ██║     ██╔══██║██║╚██╗██║    ██║██╔═══╝ ╚════██║██╔══██║██║     ██╔══██║██║     ██║
 ██║  ██║██║ ╚████║██║███████╗╚██████╗██║  ██║██║ ╚████║    ██║██║     ███████║██║  ██║███████╗██║  ██║███████╗██║ 
 ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝    ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝</pre>
-Type 'help' to see the list of available commands.
-Type 'sumfetch' to display summary.
-Type 'repo' or click <u><a class="text-light-blue dark:text-dark-blue underline" href="${config.repo}" target="_blank">here</a></u> for the Github repository.
-`;
-};
-
-export const mode = async (args: string[]): Promise<string> => {
-    if (args.length === 0) {
-        return "Usage: mode [light | dark]\nExample: mode dark";
-    }
-
-    const newMode = args[0].toLowerCase();
-    if (newMode === 'dark' || newMode === 'light') {
-        localStorage.setItem('mode', newMode);
-        const html = document.documentElement;
-        if (newMode === 'dark') {
-            html.classList.add('dark');
-        } else {
-            html.classList.remove('dark');
-        }
-        return `Mode successfully changed to ${newMode}.`;
-    }
-    
-    return `Invalid mode '${escapeHtml(args[0])}'. Please specify 'light' or 'dark'.`;
-};
+${t('banner', {
+  link: `<u><a class="text-light-blue dark:text-dark-blue underline" href="${config.repo}" target="_blank">${t('here')}</a></u>`,
+})}`;

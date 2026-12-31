@@ -1,38 +1,38 @@
-import type {Dispatch, SetStateAction} from 'react';
-import { commandNames } from './commandExists';
 import themes from '../../themes.json';
+import { commandNames } from './commandExists';
+import { listFolder, resolvePath } from './filesystem';
+import { languages } from './i18n';
+import { shareable } from './shareLink';
 
-export const handleTabCompletion = (
-    command: string,
-    setCommand: Dispatch<SetStateAction<string>>,
-) => {
-    const args = command.split(' ');
+const paths = (typed: string, foldersOnly: boolean) => {
+  const folder = typed.slice(0, typed.lastIndexOf('/') + 1);
+  return listFolder(resolvePath(folder))
+    .filter((name) => !foldersOnly || name.endsWith('/'))
+    .map((name) => folder + name);
+};
 
-    if (args.length === 1) {
-        const commands = commandNames().filter((entry) =>
-            entry.startsWith(command.toLowerCase()),
-        );
+const options: Record<string, (typed: string) => readonly string[]> = {
+  theme: () => Object.keys(themes),
+  mode: () => ['light', 'dark', 'auto'],
+  lang: () => languages,
+  help: commandNames,
+  share: () => shareable,
+  cat: (typed) => paths(typed, false),
+  ls: (typed) => paths(typed, true),
+  cd: (typed) => paths(typed, true),
+};
 
-        if (commands.length === 1) {
-            setCommand(commands[0]);
-        }
-    } else if (args[0] === 'theme' && args.length === 2) {
-        const availableThemes = Object.keys(themes);
-        const matches = availableThemes.filter((theme) =>
-            theme.startsWith(args[1]),
-        );
+const onlyMatch = (candidates: readonly string[], typed: string) => {
+  const matches = candidates.filter((candidate) =>
+    candidate.startsWith(typed.toLowerCase()),
+  );
+  return matches.length === 1 ? matches[0] : null;
+};
 
-        if (matches.length === 1) {
-            setCommand(`theme ${matches[0]}`);
-        }
-    } else if (args[0] === 'mode' && args.length === 2) {
-        const availableModes = ['light', 'dark'];
-        const matches = availableModes.filter((mode) =>
-            mode.startsWith(args[1].toLowerCase()),
-        );
-
-        if (matches.length === 1) {
-            setCommand(`mode ${matches[0]}`);
-        }
-    }
+export const complete = (command: string): string => {
+  const [name, typed, ...rest] = command.trimStart().split(/\s+/);
+  if (typed === undefined) return onlyMatch(commandNames(), name) ?? command;
+  if (rest.length || !Object.hasOwn(options, name)) return command;
+  const match = onlyMatch(options[name](typed), typed);
+  return match ? `${name} ${match}` : command;
 };

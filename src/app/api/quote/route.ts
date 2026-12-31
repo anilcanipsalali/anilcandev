@@ -1,4 +1,4 @@
-import {NextResponse} from 'next/server';
+import { NextResponse } from 'next/server';
 
 interface ZenQuote {
   q: string;
@@ -22,7 +22,10 @@ export async function GET() {
     return NextResponse.json({ quote: `"${q}" — ${a}` });
   } catch {
     return NextResponse.json(
-      { quote: '"The best way to predict the future is to create it." — Peter Drucker' },
+      {
+        quote:
+          '"The best way to predict the future is to create it." — Peter Drucker',
+      },
       { status: 200 },
     );
   }
